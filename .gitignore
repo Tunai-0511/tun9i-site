@@ -4,5 +4,4 @@ dist/
 .wrangler/
 .DS_Store
 .dev.vars
-
-
+art/out/

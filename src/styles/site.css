@@ -1,0 +1,304 @@
+/* tun9i.com — 雨夜裡的一棟老大樓。
+ * art(名字) 會由 vite.config.js 換成 public/art/ 裡那張 p5.brush 畫的圖。
+ *
+ * 每層樓＝一張場景（.scene，貼齊樓層底部）＋疊在上面的文字。文字變長時樓層往上長，畫面不動。
+ * 座標都以場景原寸為準：桌機大樓寬 1040、滿版 1920；手機 430。 */
+:root {
+  --night: #0c1238;    /* 沒開燈的室內 */
+  --cream: #f6ead2;    /* 燈下的白 */
+  --amber: #ffd08a;    /* 連結、選中的東西 */
+  --ink: #1a1c34;      /* 紙箱上的字 */
+  --soil: #1b1030;
+  --tw: 1040px;        /* 大樓寬 */
+  --top: 1080px;       /* 頂樓那張圖的高 */
+  --up: clamp(-42px, (100vh - 1000px) * .45, 0px); /* 螢幕矮的時候少露一點天空 */
+  --sans: 'Avenir Next', 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei UI', 'Noto Sans TC', system-ui, sans-serif;
+  --pop: cubic-bezier(.2, 1.4, .4, 1);
+}
+:lang(ja) { --sans: 'Avenir Next', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif; }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; background: var(--soil); color-scheme: dark; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* 比 1920 還寬的螢幕：整頁等比放大，兩側才不會露出空白 */
+@media (min-width: 1921px) { html { zoom: 1.15; } }
+@media (min-width: 2209px) { html { zoom: 1.34; } }
+@media (min-width: 2573px) { html { zoom: 1.6; } }
+@media (min-width: 3073px) { html { zoom: 2; } }
+body { margin: 0; overflow-x: clip; color: var(--cream); background: #0a0f33; font: 500 1.0625rem/1.75 var(--sans); text-spacing-trim: trim-start; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; max-width: 100%; height: auto; }
+p { text-wrap: pretty; }
+h3 { font-size: 1.375rem; font-weight: 700; line-height: 1.3; }
+dt { font-weight: 700; }
+time { font-variant-numeric: tabular-nums; }
+::selection { background: #ff5a2e; color: #fff; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .24em; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); transition: text-decoration-color .15s; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 4px; border-radius: 3px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.skip { position: absolute; left: 8px; top: -60px; z-index: 20; background: var(--amber); color: var(--ink); padding: 8px 14px; }
+.skip:focus { top: 8px; }
+.lede { font-size: 1.1875rem; font-weight: 600; line-height: 1.7; }
+.meta { font-size: .9375rem; opacity: .85; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-weight: 700; color: var(--amber); }
+
+/* 按鈕：霓虹管框 */
+.btn { display: inline-block; color: #ffe9c4; font-weight: 700; line-height: 1.25; text-decoration: none; text-align: center; padding: 0 2px; border: 22px solid transparent; border-block-width: 16px; border-image: art(fr-btn) 88 fill / 44px / 24px 22px; transition: transform .16s var(--pop), filter .16s; }
+.btn:hover { filter: brightness(1.25); transform: scale(1.03); }
+.btn:active { transform: scale(.97); transition-duration: .05s; }
+.btn[aria-disabled] { filter: brightness(.6); }
+
+/* ---------- 場景：關燈畫完，再開燈 ---------- */
+.scene { position: absolute; left: 0; bottom: 0; width: 100%; z-index: -1; -webkit-mask-image: linear-gradient(transparent 20px, #000 64px); mask-image: linear-gradient(transparent 20px, #000 64px); }
+.scene picture img { width: 100%; }
+.scene .off { display: none; }
+.scene .on, .scene .off, .scene canvas { position: relative; z-index: 1; }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.draws .scene .off { display: block; }
+.draws .scene .on { position: absolute; inset: 0; opacity: 0; }
+.draws .scene:not(.drawn) .off img { visibility: hidden; }
+.draws .scene.drawn .on { opacity: 1; transition: opacity .5s ease-out; }
+.draws .top .scene.drawn .on { animation: strike 1.5s linear; transition: none; }
+.draws .f5 .scene.drawn .on { animation: tubes .9s linear; transition: none; }
+.draws .f2 .scene.drawn .on { animation: strike .9s linear; transition: none; }
+/* 霓虹與日光燈剛通電：閃幾下才穩 */
+@keyframes strike { 0%, 8%, 13%, 30%, 34% { opacity: 0; } 9%, 12% { opacity: .75; } 31%, 33% { opacity: .5; } 46%, 52% { opacity: .9; } 54% { opacity: .55; } 60%, 100% { opacity: 1; } }
+@keyframes tubes { 0%, 12%, 22%, 44% { opacity: 0; } 14%, 18% { opacity: .9; } 46%, 50% { opacity: .6; } 56%, 100% { opacity: 1; } }
+.only-m { display: none; }
+@media print { .draws .scene .on { opacity: 1 !important; } }
+
+.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.rain::before, .rain::after { content: ''; position: absolute; inset: -720px 0 0; background: art(rain) 0 0 / 480px 720px; opacity: .9; }
+.rain::after { inset-block-start: -510px; background-size: 340px 510px; opacity: .45; }
+@media (prefers-reduced-motion: no-preference) { .rain.run::before { animation: fall .95s linear infinite; } .rain.run::after { animation: fall2 1.15s linear infinite; } }
+@keyframes fall { to { transform: translateY(720px); } }
+@keyframes fall2 { to { transform: translateY(510px); } }
+
+/* ---------- 頂樓 ---------- */
+.building { position: relative; isolation: isolate; overflow-x: clip; background: art(gutter) center var(--up) / 1920px 826px repeat-y; }
+.top { position: relative; height: calc(var(--top) + var(--up)); z-index: 1; }
+.top .scene { width: 1920px; left: 50%; margin-left: -960px; -webkit-mask-image: linear-gradient(#000 calc(100% - 170px), transparent); mask-image: linear-gradient(#000 calc(100% - 170px), transparent); }
+.draws .top:has(.scene:not(.drawn))::before { content: ''; position: absolute; inset: 0 0 170px; background: #0a0f33; } /* 還沒畫到的地方是夜空，不是黑洞 */
+.top .rain { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.lang { position: absolute; z-index: 5; top: 18px; right: max(20px, 50% - 620px); display: flex; gap: 4px; }
+.lang button { font-weight: 700; font-size: .9375rem; line-height: 1; padding: 11px 12px; border-radius: 4px; }
+.lang button:hover { background: rgb(255 208 138 / .14); }
+.lang button[aria-pressed=true] { background: rgb(255 208 138 / .2); color: #ffe6b8; }
+.intro { position: absolute; z-index: 3; left: 50%; margin-left: -478px; bottom: calc(var(--top) - 712px); translate: 0 100%; width: 524px; display: grid; gap: 13px; text-shadow: 0 1px 10px rgb(8 12 44 / .9), 0 0 3px rgb(8 12 44 / .8); }
+.intro p + p { text-wrap: balance; }
+.intro p:first-child { font-size: 1.3125rem; font-weight: 600; line-height: 1.7; }
+
+/* ---------- 大樓 ---------- */
+.tower { position: relative; width: min(var(--tw), 100%); margin: 0 auto; }
+.floor { position: relative; isolation: isolate; background: var(--night); min-height: calc(var(--h) * 1px); padding: 46px 46px 0; }
+/* 樓板與兩側的磚牆 */
+.floor::before { content: ''; position: absolute; inset: 0 0 auto; height: 34px; background: art(slab) center / 1080px 34px; z-index: 1; }
+.floor::after { content: ''; position: absolute; inset: 0; background: art(wall-l) left 0 top 0 / 18px 720px repeat-y, art(wall-r) right 0 top 0 / 18px 720px repeat-y; z-index: 0; pointer-events: none; }
+.floor > *:not(.scene) { z-index: 1; }
+.floor { padding-top: calc(34px + 34px); }
+
+/* 招牌：圖四周留了 28px 給光暈 */
+.sign { position: absolute; right: 100%; top: 26px; margin-right: -12px; line-height: 0; z-index: 2; }
+.sign img { max-width: none; }
+
+/* ---------- 電梯 ---------- */
+.lift { position: absolute; top: calc(580px + var(--up)); bottom: 0; left: calc(50% + var(--tw) / 2); width: 104px; background: art(shaft) center top / 104px 472px repeat-y; z-index: 3; }
+.car { position: sticky; top: max(10px, 50vh - 206px); width: 100px; margin: 0 2px; padding: 8px 8px 10px; border: 8px solid transparent; border-block-width: 16px 12px; border-image: art(fr-car) 44 40 30 36 fill / 22px 18px 15px 18px / 4px; filter: drop-shadow(0 0 22px rgb(255 176 96 / .3)); }
+.car-now { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 42px; cursor: default; background: #120c14; color: #ffb52e; text-shadow: 0 0 12px rgb(255 160 40 / .8); border-radius: 3px; font: 800 1.375rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+.car-dir { width: 0; height: 0; border: 6px solid transparent; border-bottom: 9px solid #4d3212; border-top: 0; }
+[data-dir] .car-dir { border-bottom-color: #ffb52e; }
+[data-dir=down] .car-dir { rotate: 180deg; }
+.car ol { margin-top: 9px; display: grid; gap: 3px; }
+.car li a { position: relative; display: flex; align-items: center; justify-content: center; height: 31px; text-decoration: none; border-radius: 16px; }
+.car li b { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; background: #262a52; color: #e6ddd0; box-shadow: inset 0 0 0 2px #12142e, 0 1px 0 rgb(255 255 255 / .25); font-size: .875rem; line-height: 1; transition: transform .12s, background .15s; }
+.car li a:hover b { transform: scale(1.1); background: #3a4078; }
+.car li a:active b { transform: scale(.9); }
+.car li a[aria-current] b { background: #ffb52e; color: #2a1608; box-shadow: 0 0 16px 2px rgb(255 170 50 / .75); }
+.car li span { position: absolute; right: calc(100% + 10px); white-space: nowrap; background: #120c24; color: var(--amber); font-size: .9375rem; font-weight: 700; line-height: 1; padding: 10px 12px; border-radius: 3px; opacity: 0; translate: 6px 0; pointer-events: none; transition: opacity .12s, translate .16s; }
+.car li a:is(:hover, :focus-visible) span { opacity: 1; translate: 0 0; }
+
+/* ---------- 8F 外牆 ---------- */
+.f8 { position: relative; margin-top: -170px; padding: 190px 46px 46px; background: art(bricks) center top / 1040px 520px; scroll-margin-top: -90px; }
+#wins { display: block; width: 100%; }
+#wins-text { margin-top: 18px; font-weight: 600; font-size: 1.0625rem; text-shadow: 0 1px 8px #070b2c; }
+.wins { position: relative; }
+#wins-tip { position: absolute; left: 0; top: 0; background: #120c24; color: var(--amber); font-size: .9375rem; font-weight: 700; line-height: 1; padding: 10px 12px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+
+/* ---------- 7F 放映室（原寸 1040×780） ---------- */
+.f7 { --h: 780; padding-bottom: 238px; }
+.reel { position: absolute; left: 11.1%; top: 10.4%; width: 44.4%; aspect-ratio: 16 / 9.15; background: #060a1c; overflow: hidden; z-index: 0; display: grid; place-items: center; }
+.reel img { width: 95%; aspect-ratio: 16 / 9; object-fit: cover; transition: opacity .18s; }
+.reel.dark img { opacity: 0; }
+.draws .scene:not(.drawn) .reel img { opacity: 0; }
+.draws .scene.drawn .reel img { animation: reel .7s .2s steps(6) backwards; }
+@keyframes reel { 0%, 30% { opacity: 0; } 40% { opacity: .6; } 55% { opacity: .2; } }
+.f7 .lede { text-shadow: 0 1px 10px rgb(20 14 60 / .8); position: absolute; left: 62px; bottom: 246px; width: 560px; }
+.films { margin-left: 652px; display: grid; gap: 17px; }
+.films li { font-size: .9688rem; line-height: 1.62; }
+.films h3 button { font-weight: 700; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; text-decoration-color: rgb(246 234 210 / .35); transition: color .15s, text-shadow .15s; }
+.films h3 button:hover { text-decoration-color: currentColor; }
+.films h3 button[aria-pressed=true] { color: #ffdf9a; text-decoration-color: #ff7a3a; text-shadow: 0 0 16px rgb(255 140 60 / .75); }
+.films .go { margin-top: 2px; }
+
+/* ---------- 6F 博物館（1040×620） ---------- */
+.f6 { --h: 690; padding-bottom: 484px; }
+.museum-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; }
+.museum-top .lede { max-width: 36em; }
+.museum-top .btn { flex: none; margin-top: 4px; }
+.exhibits { position: absolute; inset: 0; z-index: 3; }
+.exhibits li { position: absolute; width: 16.2%; top: 46%; bottom: 11.6%; }
+.exhibits li:nth-child(1) { left: 6.5%; } .exhibits li:nth-child(2) { left: 30.2%; } .exhibits li:nth-child(3) { left: 53.8%; } .exhibits li:nth-child(4) { left: 77.5%; }
+.exhibits a { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; text-decoration: none; font-size: .875rem; line-height: 1.35; padding: 0 4px 9px; min-height: 60px; border-radius: 6px; }
+.exhibits b { font-size: 1.125rem; line-height: 1.35; color: var(--amber); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; text-decoration-color: rgb(255 208 138 / .4); }
+.exhibits a:hover b { text-decoration-color: currentColor; }
+
+/* ---------- 5F 補習班（1040×780） ---------- */
+.f5 { --h: 880; display: grid; }
+.f5 .scene { -webkit-mask-image: linear-gradient(transparent 8px, #000 24px); mask-image: linear-gradient(transparent 8px, #000 24px); }
+.class { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 30px; padding: 26px 0 322px; }
+.board { border: 34px solid transparent; border-image: art(fr-board) 64 fill / 32px / 10px; background: linear-gradient(#1c5a48, #123a34) center / calc(100% - 36px) calc(100% - 36px) no-repeat border-box border-box; display: grid; gap: 14px; align-content: center; line-height: 1.8; padding: 0 6px; filter: drop-shadow(0 14px 18px rgb(10 16 40 / .45)); }
+.board p:first-child { font-size: 1.3125rem; line-height: 1.6; font-weight: 700; }
+.board .go { margin-top: 10px; gap: 6px 40px; padding-left: 22px; }
+.honor { border: 30px solid transparent; border-image: art(fr-red) 64 fill / 32px / 10px; background: linear-gradient(#98222a, #74161e) center / calc(100% - 14px) calc(100% - 14px) no-repeat border-box border-box; padding: 0 2px; font-weight: 600; filter: drop-shadow(0 10px 14px rgb(10 16 40 / .4)); }
+.honor h3 { color: #ffe39a; text-align: center; font-size: 2rem; letter-spacing: .25em; margin-right: -.25em; }
+.honor:lang(en) h3 { letter-spacing: 0; margin: 0; }
+.honor ul { margin: 10px 0 12px; display: grid; gap: 7px; font-size: 1rem; line-height: 1.5; }
+.honor li { display: flex; justify-content: space-between; gap: 14px; }
+.honor p { font-size: .9688rem; border-top: 2px solid rgb(255 214 92 / .5); padding-top: 9px; }
+
+/* ---------- 3F 工作室（1040×900） ---------- */
+.f3 { --h: 920; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding-bottom: 24px; }
+.ai { width: 350px; }
+.ai dl { margin-top: 12px; display: grid; gap: 11px; font-size: .9688rem; line-height: 1.6; }
+.ai dt { color: #ffe0ae; }
+.rig { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; font-size: .9688rem; line-height: 1.6; }
+.rig dl { margin-top: 6px; }
+.rig dl div { display: grid; grid-template-columns: 8.2em minmax(0, 1fr); gap: 12px; padding: 4px 0; border-top: 1.5px solid rgb(246 234 210 / .18); }
+
+/* ---------- 2F 遊戲唱片行（1040×780） ---------- */
+.f2 { --h: 800; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding-left: 396px; padding-bottom: 88px; }
+.claw { position: absolute; left: 3.46%; top: 19.5%; width: 30.77%; aspect-ratio: 320 / 560; container-type: inline-size; z-index: 3; pointer-events: none; }
+.glass { position: absolute; left: 13.1%; top: 22%; width: 73.8%; height: 37.6%; overflow: hidden; }
+.draws .scene:not(.drawn) .claw { visibility: hidden; }
+.arm { position: absolute; width: 35.6%; left: 0; top: -64cqw; transform: translate(19cqw, 0); }
+.held { position: absolute; width: 62%; left: 19%; top: 87%; }
+.chute { position: absolute; left: 24%; top: 81.5%; width: 18%; }
+.chute img { width: 100%; animation: plop .4s var(--pop); }
+@keyframes plop { from { transform: translateY(-60%); } }
+.games ul { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 22px; margin-top: 10px; }
+.games li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 11px; align-items: center; line-height: 1.35; font-size: .9375rem; }
+.games li .art { grid-row: 1 / 3; transition: transform .3s var(--pop), filter .3s; }
+.games li b { align-self: end; font-size: 1rem; } .games li span { align-self: start; }
+.games li.got .art { transform: scale(1.3) rotate(-14deg); filter: drop-shadow(0 0 12px #ffc870); }
+.games li.got b { color: #ffdf9a; text-shadow: 0 0 14px rgb(255 150 60 / .8); }
+.play { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 34px; margin-top: 12px; padding-left: 4px; min-height: 60px; font-weight: 700; }
+.records ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 72px; }
+.records h3 { translate: 0 -14px; }
+.records li { font-size: .875rem; line-height: 1.45; }
+.records li b { display: block; font-size: .9688rem; }
+.lp { position: relative; margin-bottom: 22px; }
+.lp::after { content: ''; position: absolute; inset: auto -8px -14px; height: 18px; background: art(rack) 30% top / 640px 34px; }
+.lp .art { width: 100%; }
+.lp .sleeve { position: relative; z-index: 1; }
+.lp .disc { position: absolute; width: 86%; left: 8%; top: 6%; transition: transform .45s cubic-bezier(.3, 1.2, .5, 1); }
+li:hover > .lp .disc { transform: translateY(-34%) rotate(200deg); }
+
+/* ---------- 1F 街道（滿版 1920×800） ---------- */
+.f1 { --h: 800; background: none; }
+.f1::after { display: none; }
+.f1 .scene { width: 1920px; left: 50%; margin-left: -960px; -webkit-mask-image: linear-gradient(transparent, #000 110px); mask-image: linear-gradient(transparent, #000 110px); }
+.say-mail { position: absolute; left: 50px; top: 66px; width: 420px; }
+.say-rent { position: absolute; left: 560px; top: 66px; width: 420px; }
+.post { position: absolute; left: 324px; bottom: 196px; width: 172px; display: grid; gap: 20px; text-shadow: 0 0 4px #0a0f33, 0 1px 10px #0a0f33, 0 0 16px #0a0f33; }
+.post a { font-size: 1.375rem; font-weight: 700; color: var(--amber); }
+.post span { display: block; font-size: .8125rem; line-height: 1.5; letter-spacing: -.01em; }
+
+/* ---------- B1 倉庫 ---------- */
+.under { position: relative; }
+/* 地面以下，兩側是土 */
+.under::before { content: ''; position: absolute; z-index: -1; inset-block: 0; left: 50%; translate: -50% 0; width: 1920px; max-width: 100vw; background: art(soil) center bottom / 640px 420px; }
+.b1 { --h: 760; padding: 92px 46px 84px; }
+.b1::before { display: none; }
+/* 倉庫的高度跟著紙箱數量變：整張場景跟著拉高，管線留在天花板、地板留在最下面 */
+.b1 .scene { top: 0; } .b1 .scene picture, .b1 .scene img { height: 100%; } .b1 .scene img { object-fit: fill; }
+.boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; margin-top: 66px; }
+.boxes li:not(.more) { position: relative; align-self: end; margin-bottom: 46px; color: var(--ink); border: 24px solid transparent; border-top-width: 34px; border-image: art(fr-carton) 60 40 48 40 fill / 30px 20px 24px 20px / 2px; background: linear-gradient(#cfa06c, #a87a4e) center / calc(100% - 20px) calc(100% - 20px) no-repeat border-box border-box; font-size: .9375rem; font-weight: 600; line-height: 1.6; }
+.boxes li:not(.more)::after { content: ''; position: absolute; left: -32px; right: -32px; bottom: -62px; height: 40px; background: art(shelf) center / 1012px 40px; z-index: -1; }
+.boxes h3 { font-size: 1.1875rem; }
+.boxes .meta { margin-top: 2px; font-size: .875rem; opacity: 1; }
+.more { align-self: end; }
+.dock { display: flex; align-items: flex-end; justify-content: center; gap: 30px; padding-bottom: 14px; }
+.handtruck { width: 132px; flex: none; }
+.dock .btn { margin-bottom: 44px; text-wrap: balance; }
+
+.soil { background: art(soil) center top / 640px 420px; color: #d8cbe0; padding: 56px 24px 80px; text-align: center; }
+.soil p { max-width: 31em; margin: 0 auto; text-shadow: 0 0 10px var(--soil), 0 0 10px var(--soil), 0 0 4px var(--soil); }
+.soil p + p { margin-top: 12px; display: flex; justify-content: center; gap: 22px; }
+
+/* ---------- 1263 以下：招牌改橫式、電梯收成一顆按鈕 ---------- */
+@media (max-width: 1263px) {
+  .floor { min-height: calc(var(--h) * 1px + 64px); padding-top: 34px; }
+  .sign { position: relative; right: auto; top: auto; margin: -4px 0 0 -30px; width: fit-content; max-width: calc(100% + 60px); }
+  .sign img { max-width: 100%; height: auto; }
+  .f2 .sign { margin-left: -380px; }
+  .say-mail, .say-rent { top: 146px; }
+  .f5 { grid-template-rows: auto 1fr; } .class { padding-top: 12px; }
+  .b1 { padding-top: 60px; } .b1 .lede { margin-top: 22px; } .boxes { margin-top: 44px; }
+  .lift { position: static; background: none; width: auto; }
+  .car { position: fixed; z-index: 10; top: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; margin: 0; padding: 0 2px; }
+  .car-now { cursor: pointer; width: 64px; height: 44px; margin-left: auto; }
+  .car ol { display: none; margin: 0 0 8px; gap: 2px; }
+  .car.open { display: flex; flex-direction: column-reverse; }
+  .car.open ol { display: grid; }
+  .car li a { justify-content: flex-start; gap: 12px; height: 42px; padding: 0 26px 0 4px; }
+  .car li span, .car li a:is(:hover, :focus-visible) span { position: static; opacity: 1; translate: none; background: none; color: var(--ink); padding: 0; font-size: 1rem; }
+}
+
+/* ---------- 1039 以下：一欄。大樓最寬 560，場景換成手機構圖，跟文字上下排 ---------- */
+@media (max-width: 1039px) {
+  :root { --tw: 560px; --top: 582px; --up: 0px; }
+  .building { background-size: 1034px 445px; }
+  .top { height: auto; }
+  .top .scene { position: relative; left: auto; margin: 0 auto; width: min(560px, 100%); -webkit-mask-image: linear-gradient(#000 calc(100% - 50px), transparent); mask-image: linear-gradient(#000 calc(100% - 50px), transparent); }
+  .top .rain { inset-block-end: auto; height: 560px; }
+  .top .rain::before { background-size: 320px 480px; inset-block-start: -480px; } .top .rain::after { background-size: 240px 360px; inset-block-start: -360px; }
+  .lang { right: max(10px, 50% - 270px); top: 12px; }
+  .intro { position: relative; left: auto; bottom: auto; translate: none; margin: -34px auto 0; width: min(560px, 100%); padding: 30px 26px 10px; background: art(bricks) center top / 1040px 520px; }
+  .intro p:first-child { font-size: 1.125rem; }
+  .f8 { margin-top: 0; padding: 24px 26px 34px; scroll-margin-top: 0; }
+  .tower { overflow-x: clip; }
+  .floor, .f5, .f6, .f7 { display: flex; flex-direction: column; min-height: 0; padding: 34px 26px 0; gap: 0; }
+  .floor > .scene { position: relative; width: calc(100% + 52px); margin: 0 -26px; order: 9; z-index: 0; -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
+  .sign, .f2 .sign { margin: -4px 0 0 -22px; }
+  .only-m { display: block; }
+
+  .f7 > .scene { order: 1; margin-top: -20px; }
+  .f7 .lede { position: static; width: auto; order: 2; margin-top: 8px; font-size: 1.0625rem; }
+  .films { order: 3; margin: 20px 0 34px; }
+  .reel { left: 13.6%; top: 10.6%; width: 72.5%; }
+
+  .museum-top { display: block; } .museum-top .btn { margin: 26px 0 10px 22px; }
+  .exhibits li { width: 41%; top: auto; bottom: auto; height: 41%; }
+  .exhibits li:nth-child(odd) { left: 6.6%; } .exhibits li:nth-child(even) { left: 55%; }
+  .exhibits li:nth-child(-n+2) { top: 2.5%; } .exhibits li:nth-child(n+3) { top: 50.6%; }
+  .exhibits a { padding: 0 4px 5px; font-size: .75rem; line-height: 1.3; } .exhibits b { font-size: 1rem; line-height: 1.3; }
+
+  .class { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 10px 0 12px; }
+  .board { margin-inline: -8px; border-width: 30px; font-size: 1.0313rem; padding: 0; } .board p:first-child { font-size: 1.1875rem; }
+
+  .f3 { gap: 0; padding-bottom: 34px; } .ai { width: auto; margin-top: 6px; } .f3 > .scene { order: 1; } .rig { order: 2; grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 18px; }
+
+  .f2 { padding-left: 26px; padding-bottom: 34px; } .f2 > .scene { order: 1; margin-top: -24px; } .games { order: 2; margin-top: 14px; } .records { order: 3; margin-top: 30px; padding: 0; } 
+  .records ul { grid-template-columns: 1fr 1fr; gap: 22px 18px; margin-top: 14px; }
+  .claw { left: 17.67%; top: 3.87%; width: 70.7%; }
+  .games ul { gap: 12px 14px; } .games li { grid-template-columns: 34px minmax(0, 1fr); column-gap: 9px; font-size: .875rem; } .games li b { font-size: .9375rem; }
+
+  .f1 { background: #0c1440 art(bricks) center top / 1040px 520px; } .f1 > .scene { left: auto; width: calc(100% + 52px); margin: 0 -26px; order: 3; }
+  .say-mail, .say-rent, .post { position: static; width: auto; } .say-mail { order: 1; margin-top: 4px; } .post { order: 2; margin-top: 14px; gap: 14px; } .say-rent { order: 4; margin-top: 26px; } .f1 > .scene.only-m { order: 5; }
+  .post span { font-size: .9063rem; }
+
+  .b1 { padding: 0 26px 40px; } .b1 > .scene { order: 0; margin-top: 0; top: auto; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } .b1 .sign { order: 1; margin-top: -170px; } .b1 .lede { order: 2; margin-top: 6px; } .b1 .scene picture, .b1 .scene img { height: auto; } .dock .btn { white-space: nowrap; } .dock { gap: 14px; } .b1 .boxes { order: 3; margin-top: 30px; grid-template-columns: minmax(0, 1fr); } .boxes li:not(.more) { margin-bottom: 36px; }
+}

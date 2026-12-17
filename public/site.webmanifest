@@ -1,27 +1,21 @@
 {
-  "name": "Tunai — tun9i.com",
-  "short_name": "tun9i",
-  "description": "軟體工程 · AI Agents · Python 系統 — Tunai 的個人網站",
+  "name": "Tunai",
+  "short_name": "Tunai",
+  "description": "一棟用 p5.brush 手繪的老大樓，每一層是一個作品。",
   "start_url": "/",
-  "display": "standalone",
-  "theme_color": "#050407",
-  "background_color": "#050407",
+  "display": "browser",
+  "theme_color": "#0b1038",
+  "background_color": "#0b1038",
   "icons": [
     {
-      "src": "/favicon-32-v2.png",
+      "src": "/icon-192-v4.png",
       "type": "image/png",
-      "sizes": "32x32"
+      "sizes": "192x192"
     },
     {
-      "src": "/apple-touch-icon-v2.png",
+      "src": "/icon-512-v4.png",
       "type": "image/png",
-      "sizes": "180x180"
-    },
-    {
-      "src": "/favicon-v2.svg",
-      "type": "image/svg+xml",
-      "sizes": "any",
-      "purpose": "any"
+      "sizes": "512x512"
     }
   ]
 }

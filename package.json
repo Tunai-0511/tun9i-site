@@ -7,18 +7,15 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "images": "node scripts/optimize-images.mjs",
+    "art": "node art/render.mjs",
+    "art:meta": "node art/meta.mjs",
     "preview:cf": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run heat && npm run build && wrangler deploy",
+    "heat": "node scripts/heat.mjs"
   },
   "devDependencies": {
-    "@fontsource/playfair-display": "^5.1.0",
-    "@fontsource/space-grotesk": "^5.1.0",
-    "@iconify-json/logos": "^1.2.11",
-    "@iconify-json/simple-icons": "^1.2.90",
+    "puppeteer-core": "^25.16.0",
     "sharp": "^0.34.0",
-    "simple-icons": "^16.26.0",
-    "three": "^0.170.0",
     "vite": "^6.0.0",
     "wrangler": "^4.0.0"
   }

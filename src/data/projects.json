@@ -1,42 +1,43 @@
 {
-  "_comment": "專案區的策展資料。ipas-study 在 exclude 裡是因為它已升格成 index.html 裡的精選案例,不該在下面的 grid 再出現一次;它的 overrides 先留著,萬一取消精選就直接可用。GitHub 的 description 欄位不是唯一真相 —— 它可能空著(那四張『探索中的專案』就是這樣來的),也可能被改壞。這份檔案負責決定站上真正要說什麼。exclude 的 repo 完全不顯示。overrides 裡有的就用這裡的,沒有的才退回 GitHub 的 description。",
-  "exclude": [
-    "blockchain-campus-energy-teaching",
-    "AI-",
-    "ipas-study"
-  ],
-  "overrides": {
-    "tun9i-site": {
-      "title": "tun9i.com",
-      "live": "https://tun9i.com",
-      "zh": "就是這個網站。六個主題、三種語言、AI 生成的背景——Vite 加 vanilla JS，部署成一個 Cloudflare Worker。",
-      "en": "This very site. Six themes, three languages, AI-generated backgrounds — Vite plus vanilla JS, deployed as a single Cloudflare Worker.",
-      "ja": "このサイトそのもの。6 つのテーマ、3 つの言語、AI 生成の背景——Vite と vanilla JS で、ひとつの Cloudflare Worker として動いています。"
+  "_comment": "地下室的紙箱。boxes 依序顯示；GitHub 只補更新月份，以及這裡還沒寫到的新公開 repo。hide 是樓上已經有的，或不想顯示的。改了 hide 要把 src/js/boxes.js 的快取鍵加一。",
+  "hide": ["Tunai-0511", "ipas-study", "os-museum", "event-horizon", "baseline", "meme67-art-history", "blockchain-campus-energy-teaching", "AI-"],
+  "boxes": [
+    {
+      "repo": "clawd-sidekick",
+      "title": "Clawd Sidekick",
+      "zh": "Claude Code 的外掛：輸入框上方多一格像素小世界，Claude 做事時角色跟著動。",
+      "en": "A Claude Code mod: a tiny pixel world above the prompt whose crew acts out what Claude is doing.",
+      "ja": "Claude Code の拡張。入力欄の上に小さなドット絵の世界が現れ、Claude の作業に合わせて動きます。"
     },
-    "ipas-study": {
-      "title": "iPAS 備考學院",
-      "live": "https://ipas.tun9i.com",
-      "zh": "一站搞定 iPAS 三張證照的備考:AI 應用規劃師(初級・中級)與營運智慧分析師 BI(初級)。題庫、後台、進度追蹤都在裡面,已上線。",
-      "en": "One place to prep for all three iPAS certifications — AI Application Planner (junior and intermediate) plus BI Analyst (junior). Question banks, admin panel, progress tracking. Live.",
-      "ja": "iPAS 三つの資格対策をひとまとめに:AI 応用プランナー(初級・中級)と営運智慧分析師 BI(初級)。問題バンク、管理画面、進捗管理。公開中。"
-    },
-    "aqi-tw-personal": {
+    {
+      "repo": "aqi-tw-personal",
       "title": "AgentAQI",
-      "zh": "台灣空氣品質的個人化健康資訊服務。FastAPI 後端加定時抓取——就算後端沒開,前端仍讀得到排程產生的靜態 JSON。串接 Hermes agent、Supabase 與 Discord。",
-      "en": "A personalised air-quality health service for Taiwan. FastAPI backend with scheduled ingestion — the frontend still reads pre-generated JSON even when the backend is down. Wired up to a Hermes agent, Supabase and Discord.",
-      "ja": "台湾の大気質をもとにした、パーソナライズされた健康情報サービス。FastAPI と定期取得——バックエンドが落ちていても、フロントは生成済みの JSON を読める設計。Hermes エージェント、Supabase、Discord と連携。"
+      "zh": "依個人狀況給建議的臺灣空氣品質服務。後端沒開的時候，前端照樣讀得到排程存好的資料。",
+      "en": "Air-quality advice for Taiwan, adjusted to the person asking. The front end keeps working from scheduled snapshots when the back end is down.",
+      "ja": "台湾の大気質を、その人に合わせて助言するサービス。バックエンドが止まっても、定期保存したデータで表示できます。"
     },
-    "vision_nav_agent": {
-      "title": "Vision-Aided AR Navigation Agent",
-      "zh": "視障輔助導航系統。OpenCV 即時偵測障礙物,OpenClaw agent 判斷後給出簡潔的語音指令。做給視障者與銀髮族用的。",
-      "en": "Assistive navigation for the visually impaired. OpenCV spots obstacles in real time, an OpenClaw agent decides, and it speaks one short instruction. Built for blind and elderly users.",
-      "ja": "視覚障害のある方のためのナビゲーション支援。OpenCV でリアルタイムに障害物を検知し、OpenClaw エージェントが判断して、短い音声で指示する。視覚障害のある方と高齢者のために。"
+    {
+      "repo": "data-science-midterm",
+      "title": "17 支爬蟲",
+      "title_en": "17 scrapers",
+      "title_ja": "17 本のスクレイパー",
+      "zh": "資料科學期中作業。十七題 Python 爬蟲，附測試和實際跑過的紀錄。",
+      "en": "Data science midterm: seventeen Python scrapers with tests and logs of real runs.",
+      "ja": "データサイエンスの中間課題。Python のスクレイパー 17 問、テストと実行記録つき。"
     },
-    "agent-operating-system-skill": {
+    {
+      "repo": "agent-operating-system-skill",
       "title": "Agent Operating System",
-      "zh": "給 Claude Code 的長期操作制度 skill。把強模型的判斷力外化成可重複執行的制度,讓較小的模型也能穩定完成診斷、派工、驗證與交接。",
-      "en": "A long-horizon operating protocol packaged as a Claude Code skill. It externalises a strong model's judgement into a repeatable system, so smaller models can still run diagnosis, delegation, verification and handoff reliably.",
-      "ja": "Claude Code 向けの長期運用プロトコルを skill にしたもの。強いモデルの判断を再現可能な制度として外部化し、小さいモデルでも診断・割り振り・検証・引き継ぎを安定してこなせるようにする。"
+      "zh": "給 Claude Code 的工作制度 skill：怎麼診斷、派工、驗證和交接，讓小一點的模型也照著做得穩。",
+      "en": "A Claude Code skill that writes down how to diagnose, delegate, verify and hand off, so smaller models can follow it reliably.",
+      "ja": "Claude Code 用の作業手順 skill。診断、割り振り、検証、引き継ぎを明文化し、小さめのモデルでも安定して動きます。"
+    },
+    {
+      "repo": "tun9i-site",
+      "title": "tun9i.com",
+      "zh": "就是這棟樓。Vite 加 vanilla JS，跑在一個 Cloudflare Worker 上。",
+      "en": "This building. Vite and vanilla JS on a single Cloudflare Worker.",
+      "ja": "このビルそのもの。Vite と vanilla JS で、Cloudflare Worker 一つで動いています。"
     }
-  }
+  ]
 }

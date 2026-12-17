@@ -33,7 +33,7 @@ export default {
 
     const res = await env.ASSETS.fetch(request);
 
-    // _headers 給 /images/* 設了 7 天快取,那條規則會連 404 一起套用。
+    // _headers 給 /art/*、/stills/* 設了長快取,那條規則會連 404 一起套用。
     // 部署時各邊際節點更新有時間差,這段空窗期內任何請求都可能拿到 404 ——
     // 然後那個 404 就被瀏覽器記整整一週,連重新部署都救不回來(踩過三次:
     // 頭像、桌寵精靈圖、品牌 icon)。
